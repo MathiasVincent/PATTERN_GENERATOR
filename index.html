@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <title>Generative Insect Morphology & Gradient Poster System</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <style>
+    :root {
+      --ui-accent: #111111;
+      --ui-accent-rgb: 17, 17, 17;
+      --ui-accent-contrast: #ffffff;
+      --ui-bg: #ffffff;
+      --ui-sidebar-bg: #eeeeee;
+      --ui-header-bg: #e5e5e5;
+      --ui-border: #cccccc;
+      --ui-subtle-box: #f7f7f7;
+      --ui-text: #111111;
+      --ui-muted: #444444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      transition: background 0.2s ease;
+    }
+    #viewport {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--ui-bg);
+      overflow: hidden;
+      transition: background 0.2s ease;
+    }
+    #canvas-container {
+      box-shadow: 0 12px 35px rgba(0,0,0,0.16);
+      border-radius: 4px;
+      overflow: hidden;
+      line-height: 0;
+    }
+    #sidebar {
+      width: 440px;
+      background: var(--ui-sidebar-bg);
+      border-left: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      z-index: 10;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--ui-border);
+      background: var(--ui-header-bg);
+    }
+    .sidebar-header h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #111111;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sidebar-header p {
+      font-size: 11px;
+      color: var(--ui-muted);
+      margin-top: 3px;
+    }
+    .controls-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+    .controls-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .controls-scroll::-webkit-scrollbar-thumb {
+      background: var(--ui-border);
+      border-radius: 3px;
+    }
+    .section-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ui-accent);
+      font-weight: 700;
+      margin: 18px 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: color 0.2s ease;
+    }
+    .section-title:first-child { margin-top: 0; }
+    .control-row {
+      margin-bottom: 11px;
+    }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #111111;
+      margin-bottom: 5px;
+    }
+    .control-row span.val {
+      font-family: monospace;
+      color: var(--ui-accent);
+      font-size: 11px;
+      transition: color 0.2s ease;
+    }
+    input[type=range] {
+      width: 100%;
+      height: 4px;
+      background: var(--ui-border);
+      border-radius: 2px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--ui-accent);
+      cursor: pointer;
+      border: 2px solid #fff;
+      transition: background 0.2s ease;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      background: var(--ui-subtle-box);
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+    .toggle-row label {
+      font-size: 11.5px;
+      color: #111111;
+      cursor: pointer;
+    }
+    input[type=checkbox] {
+      cursor: pointer;
+      accent-color: var(--ui-accent);
+      width: 14px;
+      height: 14px;
+    }
+    select {
+      width: 100%;
+      background: var(--ui-subtle-box);
+      border: 1px solid var(--ui-border);
+      color: #111111;
+      padding: 7px 9px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .button-group {
+      padding: 14px 20px;
+      border-top: 1px solid var(--ui-border);
+      background: var(--ui-header-bg);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      padding: 9px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    button.btn-primary { 
+      background: var(--ui-accent); 
+      color: var(--ui-accent-contrast); 
+    }
+    button.btn-primary:hover { 
+      opacity: 0.9; 
+    }
+    button.btn-accent { 
+      background: var(--ui-accent); 
+      color: var(--ui-accent-contrast); 
+      filter: brightness(1.15); 
+    }
+    button.btn-accent:hover { 
+      opacity: 0.9; 
+    }
+    button.btn-secondary { 
+      background: var(--ui-subtle-box); 
+      color: #111111; 
+      border: 1px solid var(--ui-border); 
+    }
+    button.btn-secondary:hover { 
+      background: var(--ui-border); 
+      color: #111111; 
+    }
+    .badge {
+      background: rgba(var(--ui-accent-rgb), 0.12);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      color: var(--ui-accent);
+      border: 1px solid rgba(var(--ui-accent-rgb), 0.35);
+      transition: all 0.2s ease;
+    }
+    .highlight-section {
+      background: rgba(var(--ui-accent-rgb), 0.04);
+      border: 1px solid rgba(var(--ui-accent-rgb), 0.22);
+      border-radius: 6px;
+      padding: 12px 12px 6px 12px;
+      margin: 14px 0;
+      transition: all 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="viewport">
+    <div id="canvas-container"></div>
+  </div>
+
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <h1>
+        <span>Insekt Morfologi & Gradient</span>
+        <span class="badge">v4.0</span>
+      </h1>
+      <p>Multi-lags forløb: striae, makro-flader, clustre & kuppel</p>
+    </div>
+
+    <div class="controls-scroll">
+      
+      <!-- ARTBOARD / FORMAT VÆLGER -->
+      <div class="section-title">Artboard & Format</div>
+      <div class="control-row">
+        <label>Format Forudindstilling</label>
+        <select id="param-artboardPreset">
+          <option value="560x792">A-Format Vertikal (560 × 792)</option>
+          <option value="792x560">A-Format Horisontal (792 × 560)</option>
+          <option value="600x600">Kvadratisk 1:1 (600 × 600)</option>
+          <option value="540x675">Portræt 4:5 (540 × 675)</option>
+          <option value="450x800">Story 9:16 (450 × 800)</option>
+          <option value="custom">Brugerdefineret Dimension</option>
+        </select>
+      </div>
+      <div class="control-row" id="custom-dims-row" style="display: none; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div>
+          <label>Bredde (px) <span class="val" id="val-customW">560</span></label>
+          <input type="range" id="param-customW" min="300" max="1000" step="20" value="560">
+        </div>
+        <div>
+          <label>Højde (px) <span class="val" id="val-customH">792</span></label>
+          <input type="range" id="param-customH" min="300" max="1200" step="20" value="792">
+        </div>
+      </div>
+
+      <!-- FARVE & TYPOGRAFI -->
+      <div class="section-title">Farver (Fri Valg)</div>
+      <div class="control-row">
+        <label>Prik / Mønsterfarve</label>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <input type="color" id="param-colorFg" value="#000000" style="width: 48px; height: 32px; border: 1px solid #283044; border-radius: 4px; background: none; cursor: pointer; padding: 2px;">
+          <span class="val" id="val-colorFg" style="font-size: 12px;">#000000</span>
+        </div>
+      </div>
+      <div class="control-row">
+        <label>Baggrundsfarve</label>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <input type="color" id="param-colorBg" value="#ffffff" style="width: 48px; height: 32px; border: 1px solid #283044; border-radius: 4px; background: none; cursor: pointer; padding: 2px;">
+          <span class="val" id="val-colorBg" style="font-size: 12px;">#ffffff</span>
+        </div>
+      </div>
+
+      <!-- NYT LAG 4: MAKRO-FLADER (CHRYSOMELID ISLANDS) -->
+      <div class="highlight-section">
+        <div class="section-title" style="margin-top:0;">
+          <span>Lag 4: Makro-Flader (Islands)</span>
+          <span class="badge">Bladbille SDF</span>
+        </div>
+
+        <div class="toggle-row">
+          <label for="enable-islands">Aktivér Makro-Flader</label>
+          <input type="checkbox" id="enable-islands">
+        </div>
+
+        <div class="control-row">
+          <label>Flade-Morfologi (Archetype)</label>
+          <select id="param-islandArchetype">
+            <option value="chrysomelid_4">Bladbille: 4 zoner (Nyre, Flanke, Midte, Bagbue)</option>
+            <option value="cerambycid_chevrons">Træbuk / Pragtbille: Zigzag & Vinklede Chevrons</option>
+            <option value="meloid_ocelli">Oliebille / Skarabæ: Hjerte, Dråber & Øjenpletter</option>
+            <option value="cicindela_maculae">Tigerbille: S-formede Kantslyng (Maculae)</option>
+            <option value="fascia_bands">Tværbånd (Slyngende Fascia)</option>
+            <option value="paired_crescent">Parvise Halvmåner / C-former</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Paknings-Layout (Distribution)</label>
+          <select id="param-islandPacking">
+            <option value="hexagonal">Hexagonalt Gitter (Stramt & Ensartet)</option>
+            <option value="concentric">Koncentriske Kontur-ringe</option>
+            <option value="poisson_relaxed">Organisk / Afslappet Flow</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Flade-Tykkelse (Island Girth) <span class="val" id="val-islandGirth">38</span></label>
+          <input type="range" id="param-islandGirth" min="15" max="75" step="1" value="38">
+        </div>
+
+        <div class="control-row">
+          <label>Paknings-Tæthed (Partikel-step) <span class="val" id="val-islandStep">13</span></label>
+          <input type="range" id="param-islandStep" min="8" max="24" step="1" value="13">
+        </div>
+
+        <div class="control-row">
+          <label>Cirkel Min-størrelse (Kant) <span class="val" id="val-islandMinR">2.2</span></label>
+          <input type="range" id="param-islandMinR" min="0.5" max="8.0" step="0.2" value="2.2">
+        </div>
+
+        <div class="control-row">
+          <label>Cirkel Maks-størrelse (Kerne) <span class="val" id="val-islandMaxR">13.0</span></label>
+          <input type="range" id="param-islandMaxR" min="4.0" max="26.0" step="0.5" value="13.0">
+        </div>
+
+        <div class="control-row">
+          <label>Kant-aftrapning (Edge Decay Falloff) <span class="val" id="val-islandFalloff">1.35</span></label>
+          <input type="range" id="param-islandFalloff" min="0.3" max="3.0" step="0.05" value="1.35">
+        </div>
+        <div class="control-row">
+          <label>Flade-Konturvariation <span class="val" id="val-islandContourVar">0.35</span></label>
+          <input type="range" id="param-islandContourVar" min="0" max="1" step="0.05" value="0.35">
+        </div>
+        <div class="control-row">
+          <label>Partikel Placeringvariation <span class="val" id="val-islandWander">0.35</span></label>
+          <input type="range" id="param-islandWander" min="0" max="1" step="0.05" value="0.35">
+        </div>
+        <div class="control-row">
+          <label>Partikel Størrelsesvariation <span class="val" id="val-islandSizeVar">0.30</span></label>
+          <input type="range" id="param-islandSizeVar" min="0" max="1" step="0.05" value="0.30">
+        </div>
+        <div class="control-row">
+          <label>Partikel Huller <span class="val" id="val-islandGaps">0.05</span></label>
+          <input type="range" id="param-islandGaps" min="0" max="0.7" step="0.05" value="0.05">
+        </div>
+      </div>
+
+      <!-- FÆLLES PLETFORM -->
+      <div class="highlight-section">
+        <div class="section-title" style="margin-top:0;">
+          <span>Pletform & Ujævn Kant</span>
+          <span class="badge">Alle lag</span>
+        </div>
+        <div class="control-row">
+          <label>Form-Ujævnhed <span class="val" id="val-shapeIrregularity">0.00</span></label>
+          <input type="range" id="param-shapeIrregularity" min="0" max="1" step="0.05" value="0">
+        </div>
+        <div class="control-row">
+          <label>Kantdetaljer <span class="val" id="val-shapeDetail">0.35</span></label>
+          <input type="range" id="param-shapeDetail" min="0" max="1" step="0.05" value="0.35">
+        </div>
+        <div class="control-row">
+          <label>Variation mellem pletter <span class="val" id="val-shapeVariation">0.50</span></label>
+          <input type="range" id="param-shapeVariation" min="0" max="1" step="0.05" value="0.50">
+        </div>
+      </div>
+
+      <!-- DEDIKERET FORLØB / GRADIENT MODUL -->
+      <div class="highlight-section">
+        <div class="section-title" style="margin-top:0;">
+          <span>Forløb & Gradient (Skala & Stræk)</span>
+          <span class="badge">Dynamisk Flow</span>
+        </div>
+
+        <div class="control-row">
+          <label>Forløbs-Retning</label>
+          <select id="param-gradDir">
+            <option value="top_to_bottom">Vertikal: Top mod Bund</option>
+            <option value="bottom_to_top">Vertikal: Bund mod Top</option>
+            <option value="center_to_rim">Radial: Centrum mod Rand</option>
+            <option value="rim_to_center">Radial: Rand mod Centrum</option>
+            <option value="suture_to_flank">Søm: Midte mod Yderkant</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Kurve-Profil (Interpolation)</label>
+          <select id="param-gradCurve">
+            <option value="linear">Lineær (Jævn overgang)</option>
+            <option value="exponential">Eksponentiel (Dramatisk dybde)</option>
+            <option value="sigmoid">Sigmoid (Blød S-kurve)</option>
+            <option value="bell">Klokkekurve (Maksimal i midten)</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Skala Start (0.01x - 10.0x) <span class="val" id="val-gradScaleStart">1.60</span></label>
+          <input type="range" id="param-gradScaleStart" min="0.01" max="10.0" step="0.05" value="1.60">
+        </div>
+
+        <div class="control-row">
+          <label>Skala Slut (0.01x - 10.0x) <span class="val" id="val-gradScaleEnd">0.35</span></label>
+          <input type="range" id="param-gradScaleEnd" min="0.01" max="10.0" step="0.05" value="0.35">
+        </div>
+
+        <div class="control-row">
+          <label>Stræk Start (0.1x Disk → 10.0x Nål) <span class="val" id="val-gradStretchStart">1.00</span></label>
+          <input type="range" id="param-gradStretchStart" min="0.1" max="10.0" step="0.1" value="1.00">
+        </div>
+
+        <div class="control-row">
+          <label>Stræk Slut (0.1x Disk → 10.0x Nål) <span class="val" id="val-gradStretchEnd">2.20</span></label>
+          <input type="range" id="param-gradStretchEnd" min="0.1" max="10.0" step="0.1" value="2.20">
+        </div>
+
+        <div class="control-row">
+          <label>Stræk-Retning</label>
+          <select id="param-stretchDirectionMode">
+            <option value="flow">Følg skjoldets flow</option>
+            <option value="fixed">Fast vinkel for alle prikker</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label>Stræk-Vinkel (0° vandret · 90° lodret) <span class="val" id="val-stretchAngle">90°</span></label>
+          <input type="range" id="param-stretchAngle" min="0" max="180" step="1" value="90">
+        </div>
+
+        <div class="control-row">
+          <label>Kontrast Potens (Ekstrem overgang) <span class="val" id="val-gradPower">1.00</span></label>
+          <input type="range" id="param-gradPower" min="0.2" max="6.0" step="0.1" value="1.00">
+        </div>
+
+        <div class="control-row">
+          <label>Forløbs-Intensitet <span class="val" id="val-gradIntensity">1.00</span></label>
+          <input type="range" id="param-gradIntensity" min="0.0" max="1.0" step="0.05" value="1.00">
+        </div>
+      </div>
+
+      <!-- LAG 1: STRIAE / RIBBER -->
+      <div class="section-title">
+        <span>Lag 1: Striae Riller</span>
+        <span class="badge">Vingestruktur</span>
+      </div>
+      <div class="toggle-row">
+        <label for="enable-striae">Aktivér Striae Riller</label>
+        <input type="checkbox" id="enable-striae">
+      </div>
+      <div class="control-row">
+        <label>Rille Antal (pr. vingehalvdel) <span class="val" id="val-striaeCols">6</span></label>
+        <input type="range" id="param-striaeCols" min="1" max="30" step="1" value="6">
+      </div>
+      <div class="control-row">
+        <label>Punkter pr. Rille <span class="val" id="val-striaeDensity">32</span></label>
+        <input type="range" id="param-striaeDensity" min="4" max="150" step="2" value="32">
+      </div>
+      <div class="control-row">
+        <label>Rillernes Buede Spredning <span class="val" id="val-striaeCurve">0.65</span></label>
+        <input type="range" id="param-striaeCurve" min="0.0" max="3.5" step="0.05" value="0.65">
+      </div>
+      <div class="control-row">
+        <label>Rille Grundskala <span class="val" id="val-striaeSize">5.5</span></label>
+        <input type="range" id="param-striaeSize" min="0.5" max="60.0" step="0.5" value="5.5">
+      </div>
+      <div class="control-row">
+        <label>Rille Uregelmæssighed <span class="val" id="val-striaeWander">0.35</span></label>
+        <input type="range" id="param-striaeWander" min="0" max="1" step="0.05" value="0.35">
+      </div>
+      <div class="control-row">
+        <label>Rille Størrelsesvariation <span class="val" id="val-striaeSizeVar">0.30</span></label>
+        <input type="range" id="param-striaeSizeVar" min="0" max="1" step="0.05" value="0.30">
+      </div>
+      <div class="control-row">
+        <label>Rille Huller <span class="val" id="val-striaeGaps">0.10</span></label>
+        <input type="range" id="param-striaeGaps" min="0" max="0.7" step="0.05" value="0.10">
+      </div>
+
+      <!-- LAG 2: DOMINANTE PLETTER & FUSION -->
+      <div class="section-title">
+        <span>Lag 2: Dominante Pletter</span>
+        <span class="badge">Makro-mønster</span>
+      </div>
+      <div class="toggle-row">
+        <label for="enable-dominant">Aktivér Dominante Pletter</label>
+        <input type="checkbox" id="enable-dominant">
+      </div>
+      <div class="control-row">
+        <label>Antal Plet-rækker <span class="val" id="val-dominantCount">4</span></label>
+        <input type="range" id="param-dominantCount" min="1" max="16" step="1" value="4">
+      </div>
+      <div class="control-row">
+        <label>Plet Grundstørrelse <span class="val" id="val-dominantSize">36</span></label>
+        <input type="range" id="param-dominantSize" min="2" max="220" step="2" value="36">
+      </div>
+      <div class="control-row">
+        <label>Søm-fusion Tærskel <span class="val" id="val-mergeThresh">45</span></label>
+        <input type="range" id="param-mergeThresh" min="0" max="250" step="5" value="45">
+      </div>
+      <div class="control-row">
+        <label>Plet Placeringvariation <span class="val" id="val-dominantWander">0.35</span></label>
+        <input type="range" id="param-dominantWander" min="0" max="1" step="0.05" value="0.35">
+      </div>
+      <div class="control-row">
+        <label>Plet Størrelsesvariation <span class="val" id="val-dominantSizeVar">0.35</span></label>
+        <input type="range" id="param-dominantSizeVar" min="0" max="1" step="0.05" value="0.35">
+      </div>
+      <div class="control-row">
+        <label>Plet Udeladelse <span class="val" id="val-dominantOmit">0.10</span></label>
+        <input type="range" id="param-dominantOmit" min="0" max="0.7" step="0.05" value="0.10">
+      </div>
+
+      <!-- LAG 3: POISSON CLUSTRE -->
+      <div class="section-title">
+        <span>Lag 3: Spredte Clustre</span>
+        <span class="badge">Poisson / Mikro</span>
+      </div>
+      <div class="toggle-row">
+        <label for="enable-cluster">Aktivér Spredte Clustre</label>
+        <input type="checkbox" id="enable-cluster" checked>
+      </div>
+      <div class="control-row">
+        <label>Cluster Tæthed (Antal) <span class="val" id="val-clusterCount">45</span></label>
+        <input type="range" id="param-clusterCount" min="2" max="500" step="2" value="45">
+      </div>
+      <div class="control-row">
+        <label>Cluster Grundskala <span class="val" id="val-clusterSize">8</span></label>
+        <input type="range" id="param-clusterSize" min="0.5" max="60" step="0.5" value="8">
+      </div>
+      <div class="control-row">
+        <label>Min. Indbyrdes Afstand <span class="val" id="val-clusterSpacing">32</span></label>
+        <input type="range" id="param-clusterSpacing" min="3" max="140" step="1" value="32">
+      </div>
+
+      <!-- GLOBALE SKJOLDREGLER -->
+      <div class="section-title">
+        <span>Morfologiske Skjoldregler</span>
+        <span class="badge">Anatomi</span>
+      </div>
+      <div class="control-row">
+        <label>Søm-afstand (Suture Gap) <span class="val" id="val-sutureGap">16</span></label>
+        <input type="range" id="param-sutureGap" min="0" max="60" step="2" value="16">
+      </div>
+      <div class="control-row">
+        <label>3D Kuppel-Krumning <span class="val" id="val-domeBulge">0.75</span></label>
+        <input type="range" id="param-domeBulge" min="0.0" max="1.5" step="0.05" value="0.75">
+      </div>
+      <div class="control-row">
+        <label>Kant-affladning (Squash) <span class="val" id="val-rimSquash">0.60</span></label>
+        <input type="range" id="param-rimSquash" min="0.0" max="1.0" step="0.05" value="0.60">
+      </div>
+      <div class="control-row">
+        <label>Pronotum Split (Brystskjold) <span class="val" id="val-pronotum">0.22</span></label>
+        <input type="range" id="param-pronotum" min="0.0" max="0.45" step="0.01" value="0.22">
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button class="btn-secondary" id="btn-seed">Nyt Seed ↺</button>
+      <button class="btn-primary" id="btn-export">PNG ↓</button>
+      <button class="btn-accent" id="btn-svg">SVG (Ai) ↗</button>
+    </div>
+  </div>
+
+  <script>
+    let currentSeed = 2048;
+    let POSTER_W = 560;
+    let POSTER_H = 792;
+    let lastRenderedParticles = []; // Gemmer alle beregnede former til ren SVG-eksport
+
+    function setup() {
+      let canvas = createCanvas(POSTER_W, POSTER_H);
+      canvas.parent('canvas-container');
+      pixelDensity(2);
+      noLoop();
+      setupEventListeners();
+    }
+
+    function setupEventListeners() {
+      const inputs = document.querySelectorAll('input, select');
+      inputs.forEach(input => {
+        input.addEventListener('input', () => {
+          if (input.id === 'param-stretchAngle') {
+            document.getElementById('param-stretchDirectionMode').value = 'fixed';
+          }
+          updateLabels();
+          redraw();
+        });
+      });
+
+      // Artboard-preset håndtering
+      document.getElementById('param-artboardPreset').addEventListener('change', (e) => {
+        let val = e.target.value;
+        let customRow = document.getElementById('custom-dims-row');
+        if (val === 'custom') {
+          customRow.style.display = 'grid';
+          POSTER_W = parseInt(document.getElementById('param-customW').value);
+          POSTER_H = parseInt(document.getElementById('param-customH').value);
+        } else {
+          customRow.style.display = 'none';
+          let [w, h] = val.split('x').map(Number);
+          POSTER_W = w;
+          POSTER_H = h;
+          document.getElementById('param-customW').value = w;
+          document.getElementById('param-customH').value = h;
+          document.getElementById('val-customW').innerText = w;
+          document.getElementById('val-customH').innerText = h;
+        }
+        resizeCanvas(POSTER_W, POSTER_H);
+        redraw();
+      });
+
+      const handleCustomDim = () => {
+        if (document.getElementById('param-artboardPreset').value === 'custom') {
+          POSTER_W = parseInt(document.getElementById('param-customW').value);
+          POSTER_H = parseInt(document.getElementById('param-customH').value);
+          resizeCanvas(POSTER_W, POSTER_H);
+          redraw();
+        }
+      };
+      document.getElementById('param-customW').addEventListener('input', handleCustomDim);
+      document.getElementById('param-customH').addEventListener('input', handleCustomDim);
+
+      document.getElementById('param-colorFg').addEventListener('input', (e) => {
+        document.getElementById('val-colorFg').innerText = e.target.value.toUpperCase();
+        syncUITheme();
+      });
+      document.getElementById('param-colorBg').addEventListener('input', (e) => {
+        document.getElementById('val-colorBg').innerText = e.target.value.toUpperCase();
+        syncUITheme();
+      });
+
+      document.getElementById('btn-seed').addEventListener('click', () => {
+        currentSeed = Math.floor(Math.random() * 999999);
+        redraw();
+      });
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        saveCanvas('insect_gradient_poster', 'png');
+      });
+
+      document.getElementById('btn-svg').addEventListener('click', () => {
+        exportVectorSVG();
+      });
+
+      updateLabels();
+      syncUITheme();
+    }
+
+    function hexToRgb(hex) {
+      hex = hex.replace('#', '');
+      if (hex.length === 3) {
+        hex = hex.split('').map(c => c + c).join('');
+      }
+      let num = parseInt(hex, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function getLuminance(r, g, b) {
+      let a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    function syncUITheme() {
+      // The light interface stays fixed while poster colors remain editable.
+    }
+
+    function updateLabels() {
+      const mappings = [
+        ['param-customW', 'val-customW'],
+        ['param-customH', 'val-customH'],
+        ['param-islandGirth', 'val-islandGirth'],
+        ['param-islandStep', 'val-islandStep'],
+        ['param-islandMinR', 'val-islandMinR'],
+        ['param-islandMaxR', 'val-islandMaxR'],
+        ['param-islandFalloff', 'val-islandFalloff'],
+        ['param-islandContourVar', 'val-islandContourVar'],
+        ['param-islandWander', 'val-islandWander'],
+        ['param-islandSizeVar', 'val-islandSizeVar'],
+        ['param-islandGaps', 'val-islandGaps'],
+        ['param-shapeIrregularity', 'val-shapeIrregularity'],
+        ['param-shapeDetail', 'val-shapeDetail'],
+        ['param-shapeVariation', 'val-shapeVariation'],
+        ['param-gradScaleStart', 'val-gradScaleStart'],
+        ['param-gradScaleEnd', 'val-gradScaleEnd'],
+        ['param-gradStretchStart', 'val-gradStretchStart'],
+        ['param-gradStretchEnd', 'val-gradStretchEnd'],
+        ['param-stretchAngle', 'val-stretchAngle'],
+        ['param-gradPower', 'val-gradPower'],
+        ['param-gradIntensity', 'val-gradIntensity'],
+        ['param-striaeCols', 'val-striaeCols'],
+        ['param-striaeDensity', 'val-striaeDensity'],
+        ['param-striaeCurve', 'val-striaeCurve'],
+        ['param-striaeSize', 'val-striaeSize'],
+        ['param-striaeWander', 'val-striaeWander'],
+        ['param-striaeSizeVar', 'val-striaeSizeVar'],
+        ['param-striaeGaps', 'val-striaeGaps'],
+        ['param-dominantCount', 'val-dominantCount'],
+        ['param-dominantSize', 'val-dominantSize'],
+        ['param-mergeThresh', 'val-mergeThresh'],
+        ['param-dominantWander', 'val-dominantWander'],
+        ['param-dominantSizeVar', 'val-dominantSizeVar'],
+        ['param-dominantOmit', 'val-dominantOmit'],
+        ['param-clusterCount', 'val-clusterCount'],
+        ['param-clusterSize', 'val-clusterSize'],
+        ['param-clusterSpacing', 'val-clusterSpacing'],
+        ['param-sutureGap', 'val-sutureGap'],
+        ['param-domeBulge', 'val-domeBulge'],
+        ['param-rimSquash', 'val-rimSquash'],
+        ['param-pronotum', 'val-pronotum']
+      ];
+      mappings.forEach(([inp, lbl]) => {
+        const el = document.getElementById(inp);
+        const lEl = document.getElementById(lbl);
+        if (el && lEl) lEl.innerText = el.value + (inp === 'param-stretchAngle' ? '°' : '');
+      });
+    }
+
+    // -------------------------------------------------------------
+    // SIGNED DISTANCE FIELD (SDF) TIL MAKRO-FLADER
+    // -------------------------------------------------------------
+    function distToSegment(px, py, ax, ay, bx, by) {
+      let pax = px - ax, pay = py - ay;
+      let bax = bx - ax, bay = by - ay;
+      let h = constrain((pax * bax + pay * bay) / (bax * bax + bay * bay + 0.0001), 0, 1);
+      let dx = pax - bax * h;
+      let dy = pay - bay * h;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function evalIslandDistance(px, py, sw, sh, archetype) {
+      // Returnerer korteste afstand til en af fladernes definerende skeletkurver
+      let minDist = 99999;
+
+      if (archetype === 'chrysomelid_4') {
+        // 1. Apikal Nyreform (Top)
+        let c1 = distToSegment(px, py, sw * 0.28, -sh * 0.72, sw * 0.58, -sh * 0.80);
+        let c2 = distToSegment(px, py, sw * 0.58, -sh * 0.80, sw * 0.76, -sh * 0.60);
+        let c3 = distToSegment(px, py, sw * 0.76, -sh * 0.60, sw * 0.65, -sh * 0.45);
+        let dTop = Math.min(c1, c2, c3);
+
+        // 2. Lateral Flankeplet (Yderkant midte)
+        let dFlank = distToSegment(px, py, sw * 0.74, -sh * 0.28, sw * 0.82, -sh * 0.05);
+
+        // 3. Forgrenet Midtermasse (Central C-form & ben)
+        let m1 = distToSegment(px, py, sw * 0.25, -sh * 0.25, sw * 0.50, -sh * 0.22);
+        let m2 = distToSegment(px, py, sw * 0.50, -sh * 0.22, sw * 0.45, sh * 0.38);
+        let m3 = distToSegment(px, py, sw * 0.45, sh * 0.38, sw * 0.18, sh * 0.42);
+        let m4 = distToSegment(px, py, sw * 0.45, sh * 0.05, sw * 0.68, sh * 0.22);
+        let dMid = Math.min(m1, m2, m3, m4);
+
+        // 4. Posterior Bagbue (Bund)
+        let b1 = distToSegment(px, py, sw * 0.22, sh * 0.72, sw * 0.55, sh * 0.82);
+        let b2 = distToSegment(px, py, sw * 0.55, sh * 0.82, sw * 0.68, sh * 0.68);
+        let dBot = Math.min(b1, b2);
+
+        minDist = Math.min(dTop, dFlank, dMid, dBot);
+
+      } else if (archetype === 'cerambycid_chevrons') {
+        // Træbukke & Pragtbiller: Spidse vinklede chevrons og pilespids-bånd
+        // 1. Øvre pilbånd (vinklet nedad mod sømmen)
+        let a1 = distToSegment(px, py, sw * 0.16, -sh * 0.68, sw * 0.52, -sh * 0.54);
+        let a2 = distToSegment(px, py, sw * 0.52, -sh * 0.54, sw * 0.84, -sh * 0.70);
+        
+        // 2. Centralt zigzag chevronbånd
+        let b1 = distToSegment(px, py, sw * 0.14, -sh * 0.15, sw * 0.45, -sh * 0.02);
+        let b2 = distToSegment(px, py, sw * 0.45, -sh * 0.02, sw * 0.62, -sh * 0.18);
+        let b3 = distToSegment(px, py, sw * 0.62, -sh * 0.18, sw * 0.86, sh * 0.02);
+
+        // 3. Nedre vinklede spidsbånd
+        let c1 = distToSegment(px, py, sw * 0.16, sh * 0.42, sw * 0.54, sh * 0.52);
+        let c2 = distToSegment(px, py, sw * 0.54, sh * 0.52, sw * 0.80, sh * 0.38);
+
+        minDist = Math.min(a1, a2, b1, b2, b3, c1, c2);
+
+      } else if (archetype === 'meloid_ocelli') {
+        // Oliebagere & Skarabæer: Dråber, centralt hjerteskjold & ringformede øjenpletter
+        // 1. Centralt hjerte/skjold ved basis (scutellum-zone)
+        let h1 = distToSegment(px, py, sw * 0.05, -sh * 0.84, sw * 0.35, -sh * 0.74);
+        let h2 = distToSegment(px, py, sw * 0.35, -sh * 0.74, sw * 0.15, -sh * 0.50);
+
+        // 2. Lateral øjenplet (Ringformet ocellus-bue midt på vingen)
+        let o1 = distToSegment(px, py, sw * 0.48, -sh * 0.22, sw * 0.74, -sh * 0.20);
+        let o2 = distToSegment(px, py, sw * 0.74, -sh * 0.20, sw * 0.78, sh * 0.05);
+        let o3 = distToSegment(px, py, sw * 0.78, sh * 0.05, sw * 0.48, sh * 0.08);
+        let o4 = distToSegment(px, py, sw * 0.48, sh * 0.08, sw * 0.42, -sh * 0.08);
+
+        // 3. Dråbeformet udposning ved bagkroppen
+        let d1 = distToSegment(px, py, sw * 0.30, sh * 0.40, sw * 0.45, sh * 0.72);
+        let d2 = distToSegment(px, py, sw * 0.45, sh * 0.72, sw * 0.65, sh * 0.55);
+
+        minDist = Math.min(h1, h2, o1, o2, o3, o4, d1, d2);
+
+      } else if (archetype === 'cicindela_maculae') {
+        // Tigerbiller: Karakteristiske C- og S-formede kantelementer (elytral maculae)
+        // 1. Skuldermacula (Humeral lunule - krog ved skulderen)
+        let h1 = distToSegment(px, py, sw * 0.82, -sh * 0.78, sw * 0.58, -sh * 0.72);
+        let h2 = distToSegment(px, py, sw * 0.58, -sh * 0.72, sw * 0.62, -sh * 0.52);
+
+        // 2. Midterbånd (Median fascia - slyngende S-form dybt ind mod midten)
+        let m1 = distToSegment(px, py, sw * 0.88, -sh * 0.15, sw * 0.55, -sh * 0.12);
+        let m2 = distToSegment(px, py, sw * 0.55, -sh * 0.12, sw * 0.35, sh * 0.08);
+        let m3 = distToSegment(px, py, sw * 0.35, sh * 0.08, sw * 0.48, sh * 0.28);
+
+        // 3. Spidsmacula (Apical lunule - bue langs den ydre bagkant)
+        let a1 = distToSegment(px, py, sw * 0.82, sh * 0.38, sw * 0.76, sh * 0.68);
+        let a2 = distToSegment(px, py, sw * 0.76, sh * 0.68, sw * 0.42, sh * 0.82);
+
+        minDist = Math.min(h1, h2, m1, m2, m3, a1, a2);
+
+      } else if (archetype === 'fascia_bands') {
+        // Slyngende tværbånd
+        let b1 = distToSegment(px, py, sw * 0.18, -sh * 0.55, sw * 0.80, -sh * 0.40);
+        let b2 = distToSegment(px, py, sw * 0.82, -sh * 0.05, sw * 0.16, sh * 0.08);
+        let b3 = distToSegment(px, py, sw * 0.20, sh * 0.55, sw * 0.75, sh * 0.65);
+        minDist = Math.min(b1, b2, b3);
+
+      } else if (archetype === 'paired_crescent') {
+        // C-formede halvmåner
+        let a1 = distToSegment(px, py, sw * 0.55, -sh * 0.65, sw * 0.28, -sh * 0.40);
+        let a2 = distToSegment(px, py, sw * 0.28, -sh * 0.40, sw * 0.58, -sh * 0.15);
+        let b1 = distToSegment(px, py, sw * 0.55, sh * 0.15, sw * 0.28, sh * 0.40);
+        let b2 = distToSegment(px, py, sw * 0.28, sh * 0.40, sw * 0.58, sh * 0.65);
+        minDist = Math.min(a1, a2, b1, b2);
+      }
+
+      return minDist;
+    }
+
+    // -------------------------------------------------------------
+    // GRADIENT / FORLØB INTERPOLERINGS-MOTOR
+    // -------------------------------------------------------------
+    function calculateGradientFactor(x, y, shieldW, shieldH, dir, curveType) {
+      let t = 0; // 0 = start, 1 = slut
+
+      // Normaliserede koordinater (-1 til 1 eller 0 til 1)
+      let normX = Math.abs(x) / shieldW;
+      let normY = (y + shieldH) / (2 * shieldH); // 0 (top) til 1 (bund)
+      let radialDist = Math.sqrt((x / shieldW) * (x / shieldW) + (y / shieldH) * (y / shieldH));
+
+      switch (dir) {
+        case 'top_to_bottom':
+          t = constrain(normY, 0, 1);
+          break;
+        case 'bottom_to_top':
+          t = 1 - constrain(normY, 0, 1);
+          break;
+        case 'center_to_rim':
+          t = constrain(radialDist, 0, 1);
+          break;
+        case 'rim_to_center':
+          t = 1 - constrain(radialDist, 0, 1);
+          break;
+        case 'suture_to_flank':
+          t = constrain(normX, 0, 1);
+          break;
+      }
+
+      // Easing / Kurveform
+      switch (curveType) {
+        case 'linear':
+          return t;
+        case 'exponential':
+          return Math.pow(t, 2.5);
+        case 'sigmoid':
+          // S-kurve (Sigmoid approximation)
+          return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        case 'bell':
+          // Maksimal i midten (sinusoid klokke)
+          return Math.sin(t * Math.PI);
+        default:
+          return t;
+      }
+    }
+
+    // Deterministisk form pr. plet. Absolut x giver samme kontur på spejlede vinger.
+    function shapeHash(x, y, channel) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + currentSeed * 0.017 + channel * 37.719) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function makeSpotOutline(rx, ry, x, y, irregularity, detail, variation) {
+      if (irregularity === 0) return null;
+      const keyX = Math.abs(x);
+      const mix = 1 - variation + variation * (0.45 + shapeHash(keyX, y, 1) * 1.1);
+      const a = irregularity * mix;
+      const phases = [2, 3, 4, 5].map(k => shapeHash(keyX, y, k) * Math.PI * 2);
+      const points = [];
+      const count = 64;
+      for (let i = 0; i < count; i++) {
+        const t = i * Math.PI * 2 / count;
+        const broad = 0.48 * Math.sin(3 * t + phases[0]) + 0.32 * Math.sin(5 * t + phases[1]);
+        const fine = 0.15 * Math.sin(9 * t + phases[2]) + 0.10 * Math.sin(13 * t + phases[3]);
+        const radius = Math.max(0.42, 1 + a * (broad + detail * fine));
+        points.push([rx * radius * Math.cos(t), ry * radius * Math.sin(t)]);
+      }
+      return points;
+    }
+
+    function draw() {
+      randomSeed(currentSeed);
+      noiseSeed(currentSeed);
+
+      const colorFg = document.getElementById('param-colorFg').value;
+      const colorBg = document.getElementById('param-colorBg').value;
+
+      // Gradient-parametre
+      const gradDir = document.getElementById('param-gradDir').value;
+      const gradCurve = document.getElementById('param-gradCurve').value;
+      const gradScaleStart = parseFloat(document.getElementById('param-gradScaleStart').value);
+      const gradScaleEnd = parseFloat(document.getElementById('param-gradScaleEnd').value);
+      const gradStretchStart = parseFloat(document.getElementById('param-gradStretchStart').value);
+      const gradStretchEnd = parseFloat(document.getElementById('param-gradStretchEnd').value);
+      const stretchDirectionMode = document.getElementById('param-stretchDirectionMode').value;
+      const stretchAngle = parseFloat(document.getElementById('param-stretchAngle').value);
+      const gradPower = parseFloat(document.getElementById('param-gradPower') ? document.getElementById('param-gradPower').value : 1.0);
+      const gradIntensity = parseFloat(document.getElementById('param-gradIntensity').value);
+      const shapeIrregularity = parseFloat(document.getElementById('param-shapeIrregularity').value);
+      const shapeDetail = parseFloat(document.getElementById('param-shapeDetail').value);
+      const shapeVariation = parseFloat(document.getElementById('param-shapeVariation').value);
+
+      // Lag-parametre
+      const enableStriae = document.getElementById('enable-striae').checked;
+      const striaeCols = parseInt(document.getElementById('param-striaeCols').value);
+      const striaeDensity = parseInt(document.getElementById('param-striaeDensity').value);
+      const striaeCurve = parseFloat(document.getElementById('param-striaeCurve').value);
+      const striaeSize = parseFloat(document.getElementById('param-striaeSize').value);
+      const striaeWander = parseFloat(document.getElementById('param-striaeWander').value);
+      const striaeSizeVar = parseFloat(document.getElementById('param-striaeSizeVar').value);
+      const striaeGaps = parseFloat(document.getElementById('param-striaeGaps').value);
+
+      const enableDominant = document.getElementById('enable-dominant').checked;
+      const dominantCount = parseInt(document.getElementById('param-dominantCount').value);
+      const dominantSize = parseFloat(document.getElementById('param-dominantSize').value);
+      const mergeThresh = parseFloat(document.getElementById('param-mergeThresh').value);
+      const dominantWander = parseFloat(document.getElementById('param-dominantWander').value);
+      const dominantSizeVar = parseFloat(document.getElementById('param-dominantSizeVar').value);
+      const dominantOmit = parseFloat(document.getElementById('param-dominantOmit').value);
+
+      const enableCluster = document.getElementById('enable-cluster').checked;
+      const clusterCount = parseInt(document.getElementById('param-clusterCount').value);
+      const clusterSize = parseFloat(document.getElementById('param-clusterSize').value);
+      const clusterSpacing = parseFloat(document.getElementById('param-clusterSpacing').value);
+
+      const sutureGap = parseFloat(document.getElementById('param-sutureGap').value);
+      const domeBulge = parseFloat(document.getElementById('param-domeBulge').value);
+      const rimSquash = parseFloat(document.getElementById('param-rimSquash').value);
+      const pronotum = parseFloat(document.getElementById('param-pronotum').value);
+
+      // Lag 4: Makro-Flader Parametre
+      const enableIslands = document.getElementById('enable-islands').checked;
+      const islandArchetype = document.getElementById('param-islandArchetype').value;
+      const islandPacking = document.getElementById('param-islandPacking').value;
+      const islandGirth = parseFloat(document.getElementById('param-islandGirth').value);
+      const islandStep = parseFloat(document.getElementById('param-islandStep').value);
+      const islandMinR = parseFloat(document.getElementById('param-islandMinR').value);
+      const islandMaxR = parseFloat(document.getElementById('param-islandMaxR').value);
+      const islandFalloff = parseFloat(document.getElementById('param-islandFalloff').value);
+      const islandContourVar = parseFloat(document.getElementById('param-islandContourVar').value);
+      const islandWander = parseFloat(document.getElementById('param-islandWander').value);
+      const islandSizeVar = parseFloat(document.getElementById('param-islandSizeVar').value);
+      const islandGaps = parseFloat(document.getElementById('param-islandGaps').value);
+
+      background(colorBg);
+
+      // Skjoldets dimensioner & koordinater
+      const cx = width / 2;
+      const cy = height * 0.52;
+      const shieldW = width * 0.42;
+      const shieldH = height * 0.38;
+
+      let particles = [];
+
+      // ==========================================
+      // LAG 4: MAKRO-FLADER (CHRYSOMELID ISLANDS)
+      // ==========================================
+      if (enableIslands) {
+        // Samme variation på begge vinger; morfologien og pakningsvalget bevares.
+        const islandDistance = (x, y) => evalIslandDistance(x, y, shieldW, shieldH, islandArchetype)
+          + (noise(x * 0.012, (y + shieldH) * 0.012) - 0.5) * 30 * islandContourVar;
+        const addIslandPair = (x, y, size) => {
+          if (random() < islandGaps) return;
+          const px = constrain(x + random(-0.4, 0.4) * islandStep * islandWander, sutureGap + 2, shieldW * 0.95);
+          const py = constrain(y + random(-0.4, 0.4) * islandStep * islandWander, -shieldH * 0.98, shieldH * 0.98);
+          const pSize = size * (1 + random(-1, 1) * islandSizeVar);
+          particles.push({ x: px, y: py, baseSize: pSize, layer: 'island' });
+          particles.push({ x: -px, y: py, baseSize: pSize, layer: 'island' });
+        };
+        if (islandPacking === 'hexagonal') {
+          let stepX = islandStep;
+          let stepY = islandStep * 0.866; // Hexagonal højde (sqrt(3)/2)
+          let rowIndex = 0;
+
+          for (let y = -shieldH * 0.95; y <= shieldH * 0.95; y += stepY) {
+            let xOffset = (rowIndex % 2 === 0) ? 0 : stepX * 0.5;
+            for (let x = sutureGap + 4; x <= shieldW * 0.95; x += stepX) {
+              let sampleX = x + xOffset;
+              if (sampleX > shieldW * 0.95) continue;
+
+              let d = islandDistance(sampleX, y);
+              if (d <= islandGirth) {
+                // Konform skalering mod randen
+                let edgeT = 1 - (d / islandGirth); // 1 = skelet/centrum, 0 = grænsekant
+                let decay = Math.pow(edgeT, islandFalloff);
+                let pSize = lerp(islandMinR, islandMaxR, decay);
+
+                addIslandPair(sampleX, y, pSize);
+              }
+            }
+            rowIndex++;
+          }
+        } else if (islandPacking === 'concentric') {
+          // Kontur-baserede ringe indad fra grænsen
+          let rings = Math.floor(islandGirth / (islandStep * 0.7));
+          let densityPts = 80;
+
+          for (let r = 0; r < rings; r++) {
+            let targetD = (r + 0.5) * (islandGirth / rings);
+            for (let row = -shieldH * 0.9; row <= shieldH * 0.9; row += islandStep * 0.75) {
+              for (let col = sutureGap + 4; col <= shieldW * 0.92; col += islandStep * 0.75) {
+                let d = islandDistance(col, row);
+                if (Math.abs(d - targetD) < (islandStep * 0.4)) {
+                  let edgeT = 1 - (targetD / islandGirth);
+                  let decay = Math.pow(edgeT, islandFalloff);
+                  let pSize = lerp(islandMinR, islandMaxR, decay);
+
+                  addIslandPair(col, row, pSize);
+                }
+              }
+            }
+          }
+        } else if (islandPacking === 'poisson_relaxed') {
+          // Poisson/organisk flow inden for fladerne
+          let placed = [];
+          let attempts = 0;
+          let maxAttempts = 2200;
+
+          while (attempts < maxAttempts) {
+            attempts++;
+            let tx = random(sutureGap + 4, shieldW * 0.92);
+            let ty = random(-shieldH * 0.92, shieldH * 0.92);
+
+            let d = islandDistance(tx, ty);
+            if (d > islandGirth) continue;
+
+            let edgeT = 1 - (d / islandGirth);
+            let decay = Math.pow(edgeT, islandFalloff);
+            let pSize = lerp(islandMinR, islandMaxR, decay);
+
+            let tooClose = false;
+            for (let pt of placed) {
+              if (dist(tx, ty, pt.x, pt.y) < (islandStep * 0.85)) {
+                tooClose = true;
+                break;
+              }
+            }
+
+            if (!tooClose) {
+              placed.push({ x: tx, y: ty });
+              addIslandPair(tx, ty, pSize);
+            }
+          }
+        }
+      }
+
+      // ==========================================
+      // LAG 1: STRIAE RILLER
+      // ==========================================
+      if (enableStriae) {
+        for (let col = 1; col <= striaeCols; col++) {
+          let u = col / (striaeCols + 0.5);
+          // Ét blødt sideskift pr. rille giver sammenhængende, seed-baserede forløb.
+          let driftA = random(-1, 1);
+          let driftB = random(-1, 1);
+
+          for (let row = 0; row < striaeDensity; row++) {
+            if (random() < striaeGaps) continue;
+            let v = row / (striaeDensity - 1);
+            let arch = Math.sin(v * Math.PI) * striaeCurve;
+            let normX = (u * (1 - arch * 0.3) + arch * 0.4) * shieldW;
+            let normY = (v * 2 - 1) * shieldH;
+            let flow = driftA * (1 - v) + driftB * v;
+            let spacingX = shieldW / (striaeCols + 0.5);
+            normX += (flow * 0.55 + random(-0.25, 0.25)) * spacingX * striaeWander;
+            normY += random(-0.35, 0.35) * (2 * shieldH / (striaeDensity - 1)) * striaeWander;
+            normX = constrain(normX, sutureGap + 2, shieldW * 0.95);
+            normY = constrain(normY, -shieldH * 0.98, shieldH * 0.98);
+            let basePSize = striaeSize * (1 + random(-1, 1) * striaeSizeVar);
+
+            particles.push({ x: normX, y: normY, baseSize: basePSize, layer: 'striae' });
+            particles.push({ x: -normX, y: normY, baseSize: basePSize, layer: 'striae' });
+          }
+        }
+      }
+
+      // ==========================================
+      // LAG 2: DOMINANTE PLETTER & FUSION
+      // ==========================================
+      if (enableDominant) {
+        for (let i = 0; i < dominantCount; i++) {
+          if (random() < dominantOmit) continue;
+          let v = (i + 0.5) / dominantCount;
+          let normY = (v * 1.8 - 0.9) * shieldH;
+          let radiusOffset = (0.22 + 0.58 * (i % 2 === 0 ? 0.75 : 0.35)) * shieldW;
+          normY += random(-0.4, 0.4) * (1.8 * shieldH / dominantCount) * dominantWander;
+          radiusOffset += random(-0.22, 0.22) * shieldW * dominantWander;
+          radiusOffset = constrain(radiusOffset, 0, shieldW * 0.85);
+          let basePSize = dominantSize * (1 + random(-1, 1) * dominantSizeVar);
+
+          if (radiusOffset < mergeThresh) {
+            // Fusion på midtersømmen
+            particles.push({ x: 0, y: normY, baseSize: basePSize * 1.35, layer: 'dominant_merged' });
+          } else {
+            particles.push({ x: radiusOffset, y: normY, baseSize: basePSize, layer: 'dominant' });
+            particles.push({ x: -radiusOffset, y: normY, baseSize: basePSize, layer: 'dominant' });
+          }
+        }
+      }
+
+      // ==========================================
+      // LAG 3: POISSON CLUSTRE
+      // ==========================================
+      if (enableCluster) {
+        let placed = [];
+        let attempts = 0;
+        let target = clusterCount;
+        let maxAttempts = Math.max(1200, target * 12);
+
+        while (placed.length < target && attempts < maxAttempts) {
+          attempts++;
+          let testX = random(sutureGap + 5, shieldW * 0.95);
+          let testY = random(-shieldH * 0.9, shieldH * 0.9);
+
+          let distSq = (testX * testX) / (shieldW * shieldW) + (testY * testY) / (shieldH * shieldH);
+          if (distSq > 0.92) continue;
+
+          let ok = true;
+          for (let p of placed) {
+            if (dist(testX, testY, p.x, p.y) < clusterSpacing) {
+              ok = false;
+              break;
+            }
+          }
+
+          if (ok) {
+            placed.push({ x: testX, y: testY });
+            let basePSize = clusterSize * random(0.85, 1.15);
+            particles.push({ x: testX, y: testY, baseSize: basePSize, layer: 'cluster' });
+            particles.push({ x: -testX, y: testY, baseSize: basePSize, layer: 'cluster' });
+          }
+        }
+      }
+
+      // ==========================================
+      // GRADIENT & DEFORMATIONS-PIPELINE
+      // ==========================================
+      noStroke();
+      fill(colorFg);
+      lastRenderedParticles = [];
+
+      for (let p of particles) {
+        // Håndhæv Suture Gap
+        if (p.x !== 0 && Math.abs(p.x) < sutureGap) {
+          p.x = (p.x < 0 ? -1 : 1) * sutureGap;
+        }
+
+        let rawFactor = calculateGradientFactor(p.x, p.y, shieldW, shieldH, gradDir, gradCurve);
+        let factor = Math.pow(constrain(rawFactor, 0, 1), gradPower);
+
+        let targetScale = lerp(gradScaleStart, gradScaleEnd, factor);
+        let scaleMul = lerp(1.0, targetScale, gradIntensity);
+        let curSize = p.baseSize * scaleMul;
+
+        let targetStretch = lerp(gradStretchStart, gradStretchEnd, factor);
+        let stretchMul = lerp(1.0, targetStretch, gradIntensity);
+        let baseW = curSize;
+        let baseH = curSize * stretchMul;
+
+        let dx = p.x / shieldW;
+        let dy = p.y / shieldH;
+        let dNorm = Math.sqrt(dx * dx + dy * dy);
+
+        let warp = 1 + domeBulge * (dNorm * dNorm * 0.4);
+        let finalX = cx + p.x * warp;
+        let finalY = cy + p.y * warp;
+
+        if (p.y < -shieldH * (1 - pronotum * 2)) {
+          finalY -= 15;
+        }
+
+        let edgeCompression = 1 - Math.min(dNorm * rimSquash, 0.75);
+        // Ellipsens lokale y-akse er strækaksen: 0° = vandret, 90° = lodret.
+        let angle = stretchDirectionMode === 'fixed'
+          ? (stretchAngle - 90) * Math.PI / 180
+          : Math.atan2(p.y, p.x) + HALF_PI;
+
+        let rx = (baseW * edgeCompression) / 2;
+        let ry = baseH / 2;
+
+        lastRenderedParticles.push({
+          cx: finalX,
+          cy: finalY,
+          rx: rx,
+          ry: ry,
+          rAvg: (rx + ry) / 2,
+          angle: angle,
+          rotDeg: (angle * 180) / Math.PI,
+          outline: makeSpotOutline(rx, ry, p.x, p.y, shapeIrregularity, shapeDetail, shapeVariation),
+          layer: p.layer || 'dots'
+        });
+      }
+
+      // TEGN PÅ CANVAS (Ren, knivskarp vektortegning)
+      fill(colorFg);
+      noStroke();
+
+      for (let pt of lastRenderedParticles) {
+        push();
+        translate(pt.cx, pt.cy);
+        rotate(pt.angle);
+        if (pt.outline) {
+          beginShape();
+          for (let [x, y] of pt.outline) vertex(x, y);
+          endShape(CLOSE);
+        } else {
+          ellipse(0, 0, pt.rx * 2, pt.ry * 2);
+        }
+        pop();
+      }
+    }
+
+    // -------------------------------------------------------------
+    // FULD VEKTOR SVG EKSPORT (OPTIMERET TIL ADOBE ILLUSTRATOR)
+    // -------------------------------------------------------------
+    function exportVectorSVG() {
+      const colorFg = document.getElementById('param-colorFg').value;
+      const colorBg = document.getElementById('param-colorBg').value;
+
+      let svg = `<?xml version="1.0" encoding="utf-8"?>\n`;
+      svg += `<!-- Generative Insect Pattern - Exported for Adobe Illustrator -->\n`;
+      svg += `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" `;
+      svg += `x="0px" y="0px" width="${POSTER_W}px" height="${POSTER_H}px" viewBox="0 0 ${POSTER_W} ${POSTER_H}" xml:space="preserve">\n`;
+
+      // Lag 0: Baggrund
+      svg += `  <g id="Layer_Background">\n`;
+      svg += `    <rect x="0" y="0" width="${POSTER_W}" height="${POSTER_H}" fill="${colorBg}"/>\n`;
+      svg += `  </g>\n`;
+
+      const layers = ['island', 'dominant', 'dominant_merged', 'striae', 'cluster'];
+      const layerTitles = {
+        island: 'Layer_Macro_Islands',
+        dominant: 'Layer_Dominant_Spots',
+        dominant_merged: 'Layer_Merged_Suture_Spots',
+        striae: 'Layer_Striae_Ribs',
+        cluster: 'Layer_Poisson_Clusters'
+      };
+
+      svg += `  <g id="Layer_Insect_Patterns" fill="${colorFg}">\n`;
+      for (let l of layers) {
+        let pts = lastRenderedParticles.filter(p => p.layer === l);
+        if (pts.length === 0) continue;
+
+        svg += `    <g id="${layerTitles[l] || 'Layer_' + l}">\n`;
+        for (let pt of pts) {
+          let cxFixed = pt.cx.toFixed(3);
+          let cyFixed = pt.cy.toFixed(3);
+          let rxFixed = pt.rx.toFixed(3);
+          let ryFixed = pt.ry.toFixed(3);
+          let rotFixed = pt.rotDeg.toFixed(2);
+
+          if (pt.outline) {
+            const path = pt.outline.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(3)} ${y.toFixed(3)}`).join(' ') + ' Z';
+            svg += `      <path transform="translate(${cxFixed} ${cyFixed}) rotate(${rotFixed})" d="${path}"/>\n`;
+          } else {
+            svg += `      <ellipse transform="rotate(${rotFixed} ${cxFixed} ${cyFixed})" cx="${cxFixed}" cy="${cyFixed}" rx="${rxFixed}" ry="${ryFixed}"/>\n`;
+          }
+        }
+        svg += `    </g>\n`;
+      }
+      svg += `  </g>\n`;
+
+      svg += `</svg>`;
+
+      let blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      let url = URL.createObjectURL(blob);
+      let link = document.createElement('a');
+      link.href = url;
+      link.download = `insect_morphology_${Date.now()}.svg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
